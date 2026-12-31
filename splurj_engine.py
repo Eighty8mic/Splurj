@@ -112,7 +112,7 @@ def _validate_blueprint(data: Dict[str, Any], source: str = "") -> None:
 
 def load_blueprint(path: str) -> List[Dict[str, Any]]:
     try:
-        with open(path) as fh:
+        with open(path, encoding="utf-8") as fh:
             data = json.load(fh)
     except FileNotFoundError:
         raise SystemExit(f"Blueprint not found: {path}")

@@ -16,6 +16,7 @@ def _isolate_dotenv(monkeypatch):
     values set them explicitly with monkeypatch.setenv().
     """
     monkeypatch.setattr("splurj_engine.load_dotenv", lambda *args, **kwargs: False)
+    monkeypatch.setattr("run_queued.load_dotenv", lambda *args, **kwargs: False)
     monkeypatch.setattr("generate_character_reference.load_dotenv", lambda *args, **kwargs: False)
 
 

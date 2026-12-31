@@ -1,3 +1,4 @@
+import builtins
 import json
 import shutil
 from pathlib import Path
@@ -138,6 +139,33 @@ def test_validate_blueprint_rejects_full_text_mismatch():
     bp["voiceover"]["full_text"] = "This does not match the segments at all."
     with pytest.raises(SystemExit, match="full_text"):
         _validate_blueprint(bp)
+
+
+def test_load_blueprint_reads_utf8_regardless_of_platform_default(tmp_path, monkeypatch):
+    """Windows defaults open() to cp1252, where a UTF-8 closing curly quote is
+    undecodable and other smart punctuation silently turns into mojibake."""
+    real_open = builtins.open
+
+    def windows_open(file, mode="r", buffering=-1, encoding=None, *args, **kwargs):
+        if "b" not in mode and encoding is None:
+            encoding = "cp1252"
+        return real_open(file, mode, buffering, encoding, *args, **kwargs)
+
+    text = "You said \u201cjust one more.\u201d It\u2019s gone \u2014 again."
+    blueprint = {
+        "day": 3,
+        "format": "long",
+        "metadata": {"title": "Test", "description": "A hook.", "tags": ["splurj"]},
+        "voiceover": {"directive": "calm", "full_text": text},
+        "timeline": [
+            {"start": 0, "end": 15, "text": text, "poses": ["doodle pose"], "is_short_candidate": False},
+        ],
+    }
+    bp_path = tmp_path / "next.json"
+    bp_path.write_text(json.dumps(blueprint, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(builtins, "open", windows_open)
+
+    assert load_blueprint(str(bp_path))[0]["timeline"][0]["text"] == text
 
 
 def test_load_blueprint_returns_list_for_single_object(tmp_path):

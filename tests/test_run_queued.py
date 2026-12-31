@@ -137,3 +137,16 @@ def test_run_queued_notifies_and_skips_when_auth_invalid(tmp_path):
     mock_draft.assert_not_called()
     assert next_path.exists()  # untouched -- nothing was rendered or archived
     assert not processed_dir.exists()
+
+
+def test_run_queued_loads_dotenv_before_sending_auth_alert(tmp_path):
+    """The alert reads NOTIFY_SMTP_* from the environment, so .env has to be
+    loaded before it fires -- otherwise a dead token is reported to nobody."""
+    calls = []
+
+    with patch("run_queued.load_dotenv", side_effect=lambda *a, **k: calls.append("dotenv"), create=True), \
+         patch("engine.youtube.has_valid_cached_token", return_value=False), \
+         patch("engine.notify.notify_auth_failure", side_effect=lambda *a: calls.append("notify")):
+        run_queued(next_path=tmp_path / "next.json", processed_dir=tmp_path / "processed")
+
+    assert calls == ["dotenv", "notify"]

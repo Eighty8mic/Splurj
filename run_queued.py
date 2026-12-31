@@ -19,6 +19,8 @@ import shutil
 from datetime import datetime
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 BASE_DIR = Path(__file__).parent
 NEXT_PATH = BASE_DIR / "queue_local" / "next.json"
 PROCESSED_DIR = BASE_DIR / "queue_local" / "processed"
@@ -49,6 +51,9 @@ def _auto_draft(next_path: Path) -> None:
 def run_queued(next_path: Path = NEXT_PATH, processed_dir: Path = PROCESSED_DIR) -> None:
     from engine.notify import notify_auth_failure
     from engine.youtube import has_valid_cached_token
+
+    # Must precede the auth check: its alert email reads NOTIFY_SMTP_* from .env.
+    load_dotenv()
 
     if not has_valid_cached_token():
         notify_auth_failure("YouTube OAuth token is missing or expired -- tonight's render+upload was skipped.")
